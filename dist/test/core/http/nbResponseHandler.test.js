@@ -78,6 +78,24 @@ describe("nb response handler", () => {
         assert.strictEqual(error.httpStatus, 400);
         assert.strictEqual(error.code, -1);
     }));
+    it("keeps the http status of a response without body", () => __awaiter(void 0, void 0, void 0, function* () {
+        let error;
+        try {
+            yield NbResponseHandler.handle({ status: 502, data: "" }, false);
+        }
+        catch (err) {
+            error = err;
+        }
+        assert.ok(error instanceof NotbankError);
+        assert.strictEqual(error.message, "Notbank Error. http error. (status=502)");
+        assert.strictEqual(error.code, -1);
+        assert.strictEqual(error.nbCode, undefined);
+        assert.strictEqual(error.httpStatus, 502);
+    }));
+    it("exposes a numeric api error code as text", () => __awaiter(void 0, void 0, void 0, function* () {
+        const error = yield rejection({ status: "error", code: 1001, message: "x" });
+        assert.strictEqual(error.nbCode, "1001");
+    }));
     it("leaves nbCode undefined for errors built without it", () => {
         const error = new NotbankError("x", -1);
         assert.strictEqual(error.message, "Notbank Error. x");

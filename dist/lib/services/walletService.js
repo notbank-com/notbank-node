@@ -174,7 +174,10 @@ export class WalletService {
             const result = yield this.connection.nbRequest(Endpoint.FIAT_WITHDRAW + "/" + request.withdrawal_id, RequestType.POST, Object.assign({ attempt_code: request.attempt_code }, (request.user_id !== undefined && { user_id: request.user_id })));
             // the api answers a wrong code with a success status
             if ((result === null || result === void 0 ? void 0 : result.status_code) === "invalid") {
-                throw new NotbankError("invalid attempt code. remaining attempts: " + result.remaining_attempts, -1, "invalid");
+                const remainingAttempts = result.remaining_attempts == null
+                    ? "."
+                    : ". remaining attempts: " + result.remaining_attempts;
+                throw new NotbankError("invalid attempt code" + remainingAttempts, -1, "invalid");
             }
         });
     }

@@ -1341,7 +1341,8 @@ var NotbankSdk = (() => {
           errMsg += ".";
         }
       }
-      return new _NotbankError(errMsg, -1, standardResponse.code, httpStatus);
+      const nbCode = standardResponse.code == null ? void 0 : String(standardResponse.code);
+      return new _NotbankError(errMsg, -1, nbCode, httpStatus);
     }
   };
   var NotbankError = _NotbankError;
@@ -4147,7 +4148,7 @@ var NotbankSdk = (() => {
       return __async(this, null, function* () {
         var jsonResponse = response.data;
         if (!jsonResponse) {
-          throw new NotbankError("http error. (status=" + response.status + ")", -1);
+          throw new NotbankError("http error. (status=" + response.status + ")", -1, void 0, response.status);
         }
         var nbResponse = jsonResponse;
         if ((nbResponse == null ? void 0 : nbResponse.status) === "success") {
@@ -5427,11 +5428,8 @@ var NotbankSdk = (() => {
           }, request.user_id !== void 0 && { user_id: request.user_id })
         );
         if ((result == null ? void 0 : result.status_code) === "invalid") {
-          throw new NotbankError(
-            "invalid attempt code. remaining attempts: " + result.remaining_attempts,
-            -1,
-            "invalid"
-          );
+          const remainingAttempts = result.remaining_attempts == null ? "." : ". remaining attempts: " + result.remaining_attempts;
+          throw new NotbankError("invalid attempt code" + remainingAttempts, -1, "invalid");
         }
       });
     }

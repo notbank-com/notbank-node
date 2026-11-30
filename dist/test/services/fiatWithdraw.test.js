@@ -133,4 +133,15 @@ describe("fiat withdraw", () => {
             return true;
         });
     }));
+    it("confirmFiatWithdraw rejects a wrong attempt code without remaining attempts", () => __awaiter(void 0, void 0, void 0, function* () {
+        connection.response = { status_code: "invalid" };
+        yield assert.rejects(service.confirmFiatWithdraw({
+            withdrawal_id: "a-withdrawal-uuid",
+            attempt_code: "000000",
+        }), (error) => {
+            assert.strictEqual(error.nbCode, "invalid");
+            assert.strictEqual(error.message, "Notbank Error. invalid attempt code.");
+            return true;
+        });
+    }));
 });
