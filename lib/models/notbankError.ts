@@ -53,7 +53,9 @@ export class NotbankError extends Error {
           errMsg += ".";
         }
       }
-      return new NotbankError(errMsg, -1, standardResponse.code, httpStatus)
+      // the api sends text codes; a numeric one is kept as text
+      const nbCode = standardResponse.code == null ? undefined : String(standardResponse.code)
+      return new NotbankError(errMsg, -1, nbCode, httpStatus)
     }
   }
 }

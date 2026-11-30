@@ -1,7 +1,7 @@
 import assert from "assert";
 import "mocha";
 
-import { FiatWithdrawPaymentMethod } from "../../lib/models";
+import { FiatWithdrawPaymentMethod, NotbankError } from "../../lib/models";
 import { NotbankClient } from "../../lib/services/notbankClient";
 import { TestHelper } from "./TestHelper";
 
@@ -308,13 +308,25 @@ describe("wallet service", () => {
   });
 
   describe("confirmFiatWithdraw", () => {
-    it("should not reject", async () => {
+    // needs a pending withdrawal created before the 2FA on creation and the
+    // code sent to its owner by email; a wrong code rejects
+    it("should not reject with the code sent by email", async () => {
       await assert.doesNotReject(async () => {
         await service.confirmFiatWithdraw({
           withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
           attempt_code: "527005",
         });
       });
+    });
+
+    it("should reject a wrong attempt code", async () => {
+      await assert.rejects(
+        service.confirmFiatWithdraw({
+          withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
+          attempt_code: "000000",
+        }),
+        (error: NotbankError) => error.nbCode === "invalid"
+      );
     });
   });
 

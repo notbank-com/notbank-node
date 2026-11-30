@@ -300,7 +300,10 @@ export class WalletService {
    * confirms withdrawals created before that change.
    */
   async confirmFiatWithdraw(request: ConfirmFiatWithdrawRequest): Promise<void> {
-    const result = await this.connection.nbRequest<any, any>(
+    const result = await this.connection.nbRequest<
+      { attempt_code: string, user_id?: string },
+      { status_code?: string, remaining_attempts?: number } | undefined
+    >(
       Endpoint.FIAT_WITHDRAW + "/" + request.withdrawal_id,
       RequestType.POST,
       {
@@ -310,11 +313,10 @@ export class WalletService {
     );
     // the api answers a wrong code with a success status
     if (result?.status_code === "invalid") {
-      throw new NotbankError(
-        "invalid attempt code. remaining attempts: " + result.remaining_attempts,
-        -1,
-        "invalid"
-      );
+      const remainingAttempts = result.remaining_attempts == null
+        ? "."
+        : ". remaining attempts: " + result.remaining_attempts
+      throw new NotbankError("invalid attempt code" + remainingAttempts, -1, "invalid");
     }
   }
 

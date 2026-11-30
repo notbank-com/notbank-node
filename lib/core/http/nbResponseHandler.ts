@@ -7,7 +7,7 @@ export class NbResponseHandler {
   public static async handle<T>(response: AxiosResponse<any>, paged: boolean): Promise<T> {
     var jsonResponse = response.data;
     if (!jsonResponse) {
-      throw new NotbankError("http error. (status=" + response.status + ")", -1)
+      throw new NotbankError("http error. (status=" + response.status + ")", -1, undefined, response.status)
     }
     var nbResponse = jsonResponse as NbResponse;
     if (nbResponse?.status === 'success') {

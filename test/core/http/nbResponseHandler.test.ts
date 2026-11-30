@@ -88,6 +88,30 @@ describe("nb response handler", () => {
     assert.strictEqual(error.code, -1);
   });
 
+  it("keeps the http status of a response without body", async () => {
+    let error: NotbankError | undefined;
+    try {
+      await NbResponseHandler.handle(
+        { status: 502, data: "" } as AxiosResponse<any>,
+        false
+      );
+    } catch (err) {
+      error = err as NotbankError;
+    }
+
+    assert.ok(error instanceof NotbankError);
+    assert.strictEqual(error.message, "Notbank Error. http error. (status=502)");
+    assert.strictEqual(error.code, -1);
+    assert.strictEqual(error.nbCode, undefined);
+    assert.strictEqual(error.httpStatus, 502);
+  });
+
+  it("exposes a numeric api error code as text", async () => {
+    const error = await rejection({ status: "error", code: 1001, message: "x" });
+
+    assert.strictEqual(error.nbCode, "1001");
+  });
+
   it("leaves nbCode undefined for errors built without it", () => {
     const error = new NotbankError("x", -1);
 
