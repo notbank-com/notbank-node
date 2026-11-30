@@ -1,7 +1,9 @@
 export class NotbankError extends Error {
-    constructor(message, code) {
+    constructor(message, code, nbCode, httpStatus) {
         super("Notbank Error. " + message);
         this.code = code;
+        this.nbCode = nbCode;
+        this.httpStatus = httpStatus;
     }
 }
 NotbankError.Factory = class Factory {
@@ -38,6 +40,6 @@ NotbankError.Factory = class Factory {
                 errMsg += ".";
             }
         }
-        return new NotbankError(errMsg, -1);
+        return new NotbankError(errMsg, -1, standardResponse.code, httpStatus);
     }
 };

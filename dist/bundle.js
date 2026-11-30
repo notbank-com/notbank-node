@@ -676,6 +676,8 @@ var NotbankSdk = (() => {
   var FiatWithdrawPaymentMethod = /* @__PURE__ */ ((FiatWithdrawPaymentMethod2) => {
     FiatWithdrawPaymentMethod2[FiatWithdrawPaymentMethod2["BANK_TRANSFER"] = 1] = "BANK_TRANSFER";
     FiatWithdrawPaymentMethod2[FiatWithdrawPaymentMethod2["VIRTUAL_WALLET"] = 3] = "VIRTUAL_WALLET";
+    FiatWithdrawPaymentMethod2[FiatWithdrawPaymentMethod2["CVU"] = 9] = "CVU";
+    FiatWithdrawPaymentMethod2[FiatWithdrawPaymentMethod2["GENERAL_CVU"] = 11] = "GENERAL_CVU";
     return FiatWithdrawPaymentMethod2;
   })(FiatWithdrawPaymentMethod || {});
 
@@ -1295,9 +1297,11 @@ var NotbankSdk = (() => {
 
   // lib/models/notbankError.ts
   var _NotbankError = class _NotbankError extends Error {
-    constructor(message, code) {
+    constructor(message, code, nbCode, httpStatus) {
       super("Notbank Error. " + message);
       this.code = code;
+      this.nbCode = nbCode;
+      this.httpStatus = httpStatus;
     }
   };
   _NotbankError.Factory = class Factory {
@@ -1337,7 +1341,7 @@ var NotbankSdk = (() => {
           errMsg += ".";
         }
       }
-      return new _NotbankError(errMsg, -1);
+      return new _NotbankError(errMsg, -1, standardResponse.code, httpStatus);
     }
   };
   var NotbankError = _NotbankError;
@@ -5370,7 +5374,29 @@ var NotbankSdk = (() => {
       );
     }
     /**
-     * https://apidoc.notbank.exchange/#getownersfiatwithdraw
+     * https://apidoc.notbank.exchange/#createfiatwithdraw
+     *
+     * ARS withdrawals with BANK_TRANSFER or CVU are authorized on creation and
+     * require `otp` unless the one step withdrawal switch applies (see
+     * {@link WalletService.getOneStepWithdraw}) and the amount is under its
+     * limit. They no longer need {@link WalletService.confirmFiatWithdraw}.
+     * CVU and GENERAL_CVU withdrawals send `bank_account_id`; GENERAL_CVU does
+     * not use `otp`. CVU works only when it is enabled for the user.
+     * On `user_id` requests, the 2FA of that user is checked, or the one of its
+     * parent user when that user has none.
+     *
+     * Errors reject with a {@link NotbankError}; check its `nbCode` together
+     * with its `httpStatus`:
+     * - `required_token` with `httpStatus` 401: the otp is missing.
+     * - `required_token` with `httpStatus` 400: the user has no 2FA enabled, so
+     *   sending an otp does not help.
+     * - `invalid_token`: the otp is wrong or was already used.
+     * - `invalid_request`: among others, the amount exceeds the daily limit of
+     *   the one step withdrawal, with or without otp.
+     *
+     * An accepted otp can not be used again, even when the withdrawal fails
+     * afterwards: retry with the next code. Each call creates a new withdrawal,
+     * so do not retry a call that may have succeeded.
      */
     createFiatWithdraw(request) {
       return __async(this, null, function* () {
@@ -5383,16 +5409,31 @@ var NotbankSdk = (() => {
       });
     }
     /**
-    * https://apidoc.notbank.exchange/#confirmfiatwithdraw
-    */
+     * https://apidoc.notbank.exchange/#confirmfiatwithdraw
+     *
+     * A wrong `attempt_code` rejects with a {@link NotbankError} whose `nbCode`
+     * is `invalid`, with the remaining attempts in its message.
+     *
+     * @deprecated ARS withdrawals are authorized on creation with `otp`. Only
+     * confirms withdrawals created before that change.
+     */
     confirmFiatWithdraw(request) {
-      return this.connection.nbRequest(
-        "wallet/fiat/withdrawal" /* FIAT_WITHDRAW */ + "/" + request.withdrawal_id,
-        "POST" /* POST */,
-        __spreadValues({
-          attempt_code: request.attempt_code
-        }, request.user_id !== void 0 && { user_id: request.user_id })
-      );
+      return __async(this, null, function* () {
+        const result = yield this.connection.nbRequest(
+          "wallet/fiat/withdrawal" /* FIAT_WITHDRAW */ + "/" + request.withdrawal_id,
+          "POST" /* POST */,
+          __spreadValues({
+            attempt_code: request.attempt_code
+          }, request.user_id !== void 0 && { user_id: request.user_id })
+        );
+        if ((result == null ? void 0 : result.status_code) === "invalid") {
+          throw new NotbankError(
+            "invalid attempt code. remaining attempts: " + result.remaining_attempts,
+            -1,
+            "invalid"
+          );
+        }
+      });
     }
     /**
      * https://apidoc.notbank.exchange/#transferfunds
