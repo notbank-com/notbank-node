@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import assert from "assert";
 import "mocha";
+import { FiatWithdrawPaymentMethod } from "../../lib/models/index.js";
 import { NotbankClient } from "../../lib/services/notbankClient.js";
 import { TestHelper } from "./TestHelper.js";
 describe("wallet service", () => {
@@ -242,7 +243,7 @@ describe("wallet service", () => {
             const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599';
             const response = yield service.createFiatWithdraw({
                 account_id: 235,
-                payment_method: 1,
+                payment_method: FiatWithdrawPaymentMethod.BANK_TRANSFER,
                 currency: "ARS",
                 amount: "123232",
                 bank_account_id: arBankAccoutnId,
@@ -250,19 +251,53 @@ describe("wallet service", () => {
                 person_type: "F",
                 cuit: "2033898390",
                 name: "Marcelo test",
+                otp: "123456",
+            });
+            console.log(response);
+            assert.ok(response);
+        }));
+        it("should work with general cvu without otp", () => __awaiter(void 0, void 0, void 0, function* () {
+            const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599';
+            const response = yield service.createFiatWithdraw({
+                account_id: 235,
+                payment_method: FiatWithdrawPaymentMethod.GENERAL_CVU,
+                currency: "ARS",
+                amount: "1000",
+                bank_account_id: arBankAccoutnId,
+            });
+            console.log(response);
+            assert.ok(response);
+        }));
+        it("should work with cvu and otp", () => __awaiter(void 0, void 0, void 0, function* () {
+            const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599';
+            const response = yield service.createFiatWithdraw({
+                account_id: 235,
+                payment_method: FiatWithdrawPaymentMethod.CVU,
+                currency: "ARS",
+                amount: "1000",
+                bank_account_id: arBankAccoutnId,
+                otp: "123456",
             });
             console.log(response);
             assert.ok(response);
         }));
     });
     describe("confirmFiatWithdraw", () => {
-        it("should not reject", () => __awaiter(void 0, void 0, void 0, function* () {
+        // needs a pending withdrawal created before the 2FA on creation and the
+        // code sent to its owner by email; a wrong code rejects
+        it("should not reject with the code sent by email", () => __awaiter(void 0, void 0, void 0, function* () {
             yield assert.doesNotReject(() => __awaiter(void 0, void 0, void 0, function* () {
                 yield service.confirmFiatWithdraw({
                     withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
                     attempt_code: "527005",
                 });
             }));
+        }));
+        it("should reject a wrong attempt code", () => __awaiter(void 0, void 0, void 0, function* () {
+            yield assert.rejects(service.confirmFiatWithdraw({
+                withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
+                attempt_code: "000000",
+            }), (error) => error.nbCode === "invalid");
         }));
     });
     describe("transferFunds", () => {

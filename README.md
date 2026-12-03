@@ -46,6 +46,34 @@ try {
 }
 ```
 
+Errors returned by the Notbank API keep their text code in `nbCode` and the
+HTTP status in `httpStatus`. For example, an ARS withdrawal that needs a 2FA
+code fails with `required_token` and status 401. The same code with status 400
+means the user has no 2FA enabled, so sending an `otp` does not help:
+
+```typescript
+const request = {
+  account_id: 235,
+  payment_method: FiatWithdrawPaymentMethod.BANK_TRANSFER,
+  currency: "ARS",
+  amount: "1000",
+  cbu: "0000000000000000000000",
+  person_type: "F",
+  cuit: "20000000000",
+  name: "Jane Doe",
+};
+try {
+  const withdrawalId = await client.getWalletService().createFiatWithdraw(request);
+} catch (err) {
+  const error = err as NotbankError;
+  if (error.nbCode === "required_token" && error.httpStatus === 401) {
+    const withdrawalId = await client
+      .getWalletService()
+      .createFiatWithdraw({ ...request, otp: "123456" });
+  }
+}
+```
+
 ### Put order at the top of book example
 
 ```typescript

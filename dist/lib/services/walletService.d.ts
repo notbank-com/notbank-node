@@ -103,12 +103,40 @@ export declare class WalletService {
      */
     getOwnersFiatWithdraw(request: GetOwnersFiatWithdrawRequest): Promise<CbuOwner[]>;
     /**
-     * https://apidoc.notbank.exchange/#getownersfiatwithdraw
+     * https://apidoc.notbank.exchange/#createfiatwithdraw
+     *
+     * ARS withdrawals with BANK_TRANSFER or CVU are authorized on creation and
+     * require `otp` unless the one step withdrawal switch applies (see
+     * {@link WalletService.getOneStepWithdraw}) and the amount is under its
+     * limit. They no longer need {@link WalletService.confirmFiatWithdraw}.
+     * CVU and GENERAL_CVU withdrawals send `bank_account_id`; GENERAL_CVU does
+     * not use `otp`. CVU works only when it is enabled for the user.
+     * On `user_id` requests, the 2FA of that user is checked, or the one of its
+     * parent user when that user has none.
+     *
+     * Errors reject with a {@link NotbankError}; check its `nbCode` together
+     * with its `httpStatus`:
+     * - `required_token` with `httpStatus` 401: the otp is missing.
+     * - `required_token` with `httpStatus` 400: the user has no 2FA enabled, so
+     *   sending an otp does not help.
+     * - `invalid_token`: the otp is wrong or was already used.
+     * - `invalid_request`: among others, the amount exceeds the daily limit of
+     *   the one step withdrawal, with or without otp.
+     *
+     * An accepted otp can not be used again, even when the withdrawal fails
+     * afterwards: retry with the next code. Each call creates a new withdrawal,
+     * so do not retry a call that may have succeeded.
      */
     createFiatWithdraw(request: CreateFiatWithdrawRequest): Promise<string | undefined>;
     /**
-   * https://apidoc.notbank.exchange/#confirmfiatwithdraw
-   */
+     * https://apidoc.notbank.exchange/#confirmfiatwithdraw
+     *
+     * A wrong `attempt_code` rejects with a {@link NotbankError} whose `nbCode`
+     * is `invalid`, with the remaining attempts in its message.
+     *
+     * @deprecated ARS withdrawals are authorized on creation with `otp`. Only
+     * confirms withdrawals created before that change.
+     */
     confirmFiatWithdraw(request: ConfirmFiatWithdrawRequest): Promise<void>;
     /**
      * https://apidoc.notbank.exchange/#transferfunds

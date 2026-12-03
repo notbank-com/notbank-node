@@ -13,7 +13,7 @@ export class NbResponseHandler {
         return __awaiter(this, void 0, void 0, function* () {
             var jsonResponse = response.data;
             if (!jsonResponse) {
-                throw new NotbankError("http error. (status=" + response.status + ")", -1);
+                throw new NotbankError("http error. (status=" + response.status + ")", -1, undefined, response.status);
             }
             var nbResponse = jsonResponse;
             if ((nbResponse === null || nbResponse === void 0 ? void 0 : nbResponse.status) === 'success') {

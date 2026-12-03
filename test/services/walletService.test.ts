@@ -1,6 +1,7 @@
 import assert from "assert";
 import "mocha";
 
+import { FiatWithdrawPaymentMethod, NotbankError } from "../../lib/models";
 import { NotbankClient } from "../../lib/services/notbankClient";
 import { TestHelper } from "./TestHelper";
 
@@ -264,7 +265,7 @@ describe("wallet service", () => {
       const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599'
       const response = await service.createFiatWithdraw({
         account_id: 235,
-        payment_method: 1,
+        payment_method: FiatWithdrawPaymentMethod.BANK_TRANSFER,
         currency: "ARS",
         amount: "123232",
         bank_account_id: arBankAccoutnId,
@@ -272,6 +273,34 @@ describe("wallet service", () => {
         person_type: "F",
         cuit: "2033898390",
         name: "Marcelo test",
+        otp: "123456",
+      });
+      console.log(response)
+      assert.ok(response);
+    });
+
+    it("should work with general cvu without otp", async () => {
+      const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599'
+      const response = await service.createFiatWithdraw({
+        account_id: 235,
+        payment_method: FiatWithdrawPaymentMethod.GENERAL_CVU,
+        currency: "ARS",
+        amount: "1000",
+        bank_account_id: arBankAccoutnId,
+      });
+      console.log(response)
+      assert.ok(response);
+    });
+
+    it("should work with cvu and otp", async () => {
+      const arBankAccoutnId = '4d677d9c-81e1-45d2-9903-43fd599b6599'
+      const response = await service.createFiatWithdraw({
+        account_id: 235,
+        payment_method: FiatWithdrawPaymentMethod.CVU,
+        currency: "ARS",
+        amount: "1000",
+        bank_account_id: arBankAccoutnId,
+        otp: "123456",
       });
       console.log(response)
       assert.ok(response);
@@ -279,13 +308,25 @@ describe("wallet service", () => {
   });
 
   describe("confirmFiatWithdraw", () => {
-    it("should not reject", async () => {
+    // needs a pending withdrawal created before the 2FA on creation and the
+    // code sent to its owner by email; a wrong code rejects
+    it("should not reject with the code sent by email", async () => {
       await assert.doesNotReject(async () => {
         await service.confirmFiatWithdraw({
           withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
           attempt_code: "527005",
         });
       });
+    });
+
+    it("should reject a wrong attempt code", async () => {
+      await assert.rejects(
+        service.confirmFiatWithdraw({
+          withdrawal_id: '6e28b646-d3f6-45e6-bcc1-84da17db2a40',
+          attempt_code: "000000",
+        }),
+        (error: NotbankError) => error.nbCode === "invalid"
+      );
     });
   });
 
